@@ -14,6 +14,7 @@ mod camera;
 mod combat_view;
 mod diag;
 mod display;
+mod factions;
 mod fog;
 mod groups;
 mod hud;
@@ -42,8 +43,6 @@ const EXIT_USAGE: u8 = 64;
 /// Exit code for data files that cannot be loaded (BSD `EX_DATAERR`).
 const EXIT_DATA: u8 = 65;
 
-/// Arguments are parsed and the data files loaded before Bevy starts: they decide which
-/// plugins and window it gets, and what the world is made of.
 fn main() -> ExitCode {
     let mode = match args::parse(std::env::args_os().skip(1)) {
         Ok(args::Command::Run(mode)) => *mode,

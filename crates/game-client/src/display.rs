@@ -51,8 +51,6 @@ pub fn toggle_fullscreen(
     let fullscreen = matches!(window.mode, WindowMode::Windowed);
     window.mode = window_mode(fullscreen, MonitorSelection::Current);
     if !fullscreen {
-        // Window managers may keep the window screen-sized after leaving fullscreen; ask for
-        // the windowed size explicitly.
         window
             .resolution
             .set(WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32);
@@ -65,9 +63,14 @@ fn toggle_requested(keys: &ButtonInput<KeyCode>) -> bool {
     keys.just_pressed(KeyCode::F11) || (alt && enter)
 }
 
-/// Esc quits.
-pub fn quit_on_escape(keys: Res<ButtonInput<KeyCode>>, mut exit: MessageWriter<AppExit>) {
-    if keys.just_pressed(KeyCode::Escape) {
+/// Only benchmark/screenshot-free utility windows quit on Escape. Play mode installs a menu
+/// state, where Escape is handled as pause/resume instead.
+pub fn quit_on_escape(
+    keys: Res<ButtonInput<KeyCode>>,
+    menu: Option<Res<crate::menu::MenuState>>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    if menu.is_none() && keys.just_pressed(KeyCode::Escape) {
         exit.write(AppExit::Success);
     }
 }
@@ -80,7 +83,6 @@ mod tests {
         let mut keys = ButtonInput::<KeyCode>::default();
         for &key in held {
             keys.press(key);
-            // Not "just pressed" any more after the frame it went down.
             keys.clear_just_pressed(key);
         }
         for &key in just {

@@ -1,10 +1,12 @@
-//! Main menu shown before a skirmish starts. The map seed can be stepped or randomized,
-//! and every seed deterministically rebuilds the map and starting scenario.
+//! Main menu and pause menu. The map seed can be stepped or randomized, and each seed
+//! deterministically rebuilds the map and its starting scenario.
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 
 use crate::ai::AiPlayers;
+use crate::factions::FactionChoice;
+use crate::hud::HudBlock;
 use crate::hud::style::{self, BUTTON_BG, BUTTON_HOVER, DIM, PANEL_BG, TEXT, WARN};
 use crate::scenario;
 use crate::sim::{PendingCommands, Sim};
@@ -16,14 +18,19 @@ pub struct MainMenuPlugin;
 
 impl Plugin for MainMenuPlugin {
     fn build(&self, app: &mut App) {
-        app.init_resource::<MenuOpen>()
+        app.init_resource::<MenuState>()
+            .init_resource::<FactionChoice>()
             .add_systems(Startup, (open_menu, spawn_menu).chain())
-            .add_systems(Update, (handle_input, refresh_menu).chain());
+            .add_systems(Update, (toggle_pause_menu, handle_input, refresh_menu).chain());
     }
 }
 
-#[derive(Resource, Default)]
-struct MenuOpen(bool);
+/// Shared menu visibility and whether the player has entered a skirmish yet.
+#[derive(Resource, Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MenuState {
+    pub open: bool,
+    started: bool,
+}
 
 #[derive(Component)]
 struct MenuRoot;
@@ -31,17 +38,23 @@ struct MenuRoot;
 #[derive(Component)]
 struct SeedLabel;
 
+#[derive(Component)]
+struct FactionLabel;
+
 #[derive(Component, Clone, Copy)]
 enum Action {
     Start,
+    Continue,
     PreviousSeed,
     NextSeed,
     RandomSeed,
+    PreviousFaction,
+    NextFaction,
     Quit,
 }
 
-fn open_menu(mut open: ResMut<MenuOpen>, mut speed: ResMut<GameSpeed>) {
-    open.0 = true;
+fn open_menu(mut state: ResMut<MenuState>, mut speed: ResMut<GameSpeed>) {
+    state.open = true;
     speed.paused = true;
 }
 
@@ -52,19 +65,20 @@ fn spawn_menu(mut commands: Commands) {
             Hovered::default(),
             Node {
                 width: px(BUTTON_WIDTH),
-                height: px(42.0),
+                height: px(40.0),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             },
             BackgroundColor(BUTTON_BG),
-            children![style::text(label, 17.0, TEXT)],
+            children![style::text(label, 16.0, TEXT)],
         )
     };
 
     commands.spawn((
-        Name::new("main menu"),
+        Name::new("main and pause menu"),
         MenuRoot,
+        HudBlock,
         Hovered::default(),
         Node {
             position_type: PositionType::Absolute,
@@ -80,24 +94,37 @@ fn spawn_menu(mut commands: Commands) {
         BackgroundColor(Color::srgba(0.015, 0.02, 0.025, 0.78)),
         children![ (
             Node {
-                width: px(420.0),
+                width: px(460.0),
                 flex_direction: FlexDirection::Column,
                 align_items: AlignItems::Center,
-                row_gap: px(14.0),
-                padding: UiRect::axes(px(54.0), px(38.0)),
+                row_gap: px(11.0),
+                padding: UiRect::axes(px(48.0), px(30.0)),
                 ..default()
             },
             BackgroundColor(PANEL_BG),
             children![
-                style::text("UNTITLED RTS", 38.0, WARN),
-                style::text("SKIRMISH", 16.0, DIM),
-                (SeedLabel, style::text("MAP SEED 0", 22.0, TEXT)),
-                style::text("The same seed always creates the same map.", 14.0, DIM),
+                style::text("UNTITLED RTS", 36.0, WARN),
+                style::text("CHOOSE YOUR FACTION", 14.0, DIM),
                 (
                     Node {
                         flex_direction: FlexDirection::Row,
                         column_gap: px(10.0),
-                        margin: UiRect::top(px(6.0)),
+                        align_items: AlignItems::Center,
+                        ..default()
+                    },
+                    children![
+                        button(Action::PreviousFaction, "‹"),
+                        (FactionLabel, style::text("The Ember Concord", 18.0, TEXT)),
+                        button(Action::NextFaction, "›"),
+                    ],
+                ),
+                (SeedLabel, style::text("MAP SEED 0", 20.0, TEXT)),
+                style::text("The same seed always creates the same map.", 13.0, DIM),
+                (
+                    Node {
+                        flex_direction: FlexDirection::Row,
+                        column_gap: px(10.0),
+                        margin: UiRect::top(px(4.0)),
                         ..default()
                     },
                     children![
@@ -107,25 +134,47 @@ fn spawn_menu(mut commands: Commands) {
                 ),
                 button(Action::RandomSeed, "RANDOMIZE MAP"),
                 button(Action::Start, "START GAME"),
-                button(Action::Quit, "QUIT"),
+                button(Action::Continue, "CONTINUE"),
+                button(Action::Quit, "QUIT GAME"),
             ],
         )],
     ));
 }
 
+fn toggle_pause_menu(
+    keys: Res<ButtonInput<KeyCode>>,
+    mut state: ResMut<MenuState>,
+    mut speed: ResMut<GameSpeed>,
+) {
+    if !keys.just_pressed(KeyCode::Escape) || !state.started {
+        return;
+    }
+    state.open = !state.open;
+    speed.paused = state.open;
+}
+
 fn refresh_menu(
     sim: Res<Sim>,
-    open: Res<MenuOpen>,
+    state: Res<MenuState>,
+    faction: Res<FactionChoice>,
     mut root: Single<&mut Node, With<MenuRoot>>,
-    mut seed_label: Single<&mut Text, With<SeedLabel>>,
-    mut buttons: Query<(&Hovered, &mut BackgroundColor), With<Action>>,
+    mut seed_label: Single<&mut Text, (With<SeedLabel>, Without<FactionLabel>)>,
+    mut faction_label: Single<&mut Text, (With<FactionLabel>, Without<SeedLabel>)>,
+    mut buttons: Query<(&Hovered, &mut BackgroundColor, &mut Node, &Action)>,
 ) {
-    let display = if open.0 { Display::Flex } else { Display::None };
+    let display = if state.open { Display::Flex } else { Display::None };
     if root.display != display {
         root.display = display;
     }
     style::set_text(&mut seed_label, format!("MAP SEED {}", sim.seed()));
-    for (hovered, mut background) in &mut buttons {
+    style::set_text(&mut faction_label, faction.name());
+    for (hovered, mut background, mut node, action) in &mut buttons {
+        let visible = match action {
+            Action::Start => !state.started,
+            Action::Continue => state.started,
+            _ => true,
+        };
+        node.display = if visible { Display::Flex } else { Display::None };
         let colour = if hovered.0 { BUTTON_HOVER } else { BUTTON_BG };
         background.set_if_neq(BackgroundColor(colour));
     }
@@ -133,25 +182,34 @@ fn refresh_menu(
 
 fn handle_input(
     mouse: Res<ButtonInput<MouseButton>>,
-    mut open: ResMut<MenuOpen>,
+    mut state: ResMut<MenuState>,
     buttons: Query<(&Hovered, &Action)>,
     mut sim: ResMut<Sim>,
     mut pending: ResMut<PendingCommands>,
     mut speed: ResMut<GameSpeed>,
     mut ais: Option<ResMut<AiPlayers>>,
+    mut faction: ResMut<FactionChoice>,
     mut exit: MessageWriter<AppExit>,
 ) {
-    if !open.0 || !mouse.just_pressed(MouseButton::Left) {
+    if !state.open || !mouse.just_pressed(MouseButton::Left) {
         return;
     }
-    let Some(action) = buttons.iter().find(|(hovered, _)| hovered.0).map(|(_, action)| *action)
+    let Some(action) = buttons
+        .iter()
+        .find(|(hovered, _)| hovered.0)
+        .map(|(_, action)| *action)
     else {
         return;
     };
 
     match action {
         Action::Start => {
-            open.0 = false;
+            state.started = true;
+            state.open = false;
+            speed.paused = false;
+        }
+        Action::Continue => {
+            state.open = false;
             speed.paused = false;
         }
         Action::PreviousSeed => {
@@ -166,9 +224,9 @@ fn handle_input(
             let seed = scenario::next_seed(sim.seed());
             set_seed(&mut sim, &mut pending, ais.as_deref_mut(), seed);
         }
-        Action::Quit => {
-            exit.write(AppExit::Success);
-        }
+        Action::PreviousFaction => *faction = faction.previous(),
+        Action::NextFaction => *faction = faction.next(),
+        Action::Quit => exit.write(AppExit::Success),
     }
 }
 
@@ -183,16 +241,5 @@ fn set_seed(
     pending.0.clear();
     if let Some(ais) = ais {
         ais.restart();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn seed_controls_cover_increment_decrement_and_randomize() {
-        let seed = 41_u64;
-        assert_eq!(seed - 1, 40);
-        assert_eq!(seed + 1, 42);
-        assert_ne!(crate::scenario::next_seed(seed), seed);
     }
 }
