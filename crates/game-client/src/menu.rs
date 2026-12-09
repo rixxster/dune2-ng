@@ -137,7 +137,7 @@ fn spawn_menu(mut commands: Commands) {
                 button(Action::Quit, "QUIT GAME"),
             ],
         )],
-   ));
+    ));
 }
 
 fn toggle_pause_menu(
@@ -225,7 +225,9 @@ fn handle_input(
         }
         Action::PreviousFaction => *faction = faction.previous(),
         Action::NextFaction => *faction = faction.next(),
-        Action::Quit => exit.write(AppExit::Success),
+        Action::Quit => {
+            exit.write(AppExit::Success);
+        }
     }
 }
 
