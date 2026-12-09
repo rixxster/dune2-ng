@@ -17,6 +17,7 @@ mod display;
 mod fog;
 mod groups;
 mod hud;
+mod menu;
 mod models;
 mod noise;
 mod orders;
@@ -55,6 +56,7 @@ fn main() -> ExitCode {
             return ExitCode::from(EXIT_USAGE);
         }
     };
+    let show_menu = matches!(&mode, args::Mode::Play { .. });
     let rules = match game_data::load_shipped_rules() {
         Ok(rules) => rules,
         Err(err) => {
@@ -103,6 +105,9 @@ fn main() -> ExitCode {
             return ExitCode::from(EXIT_USAGE);
         }
     };
+    if show_menu {
+        app.add_plugins(menu::MainMenuPlugin);
+    }
     match app.run() {
         AppExit::Success => ExitCode::SUCCESS,
         AppExit::Error(code) => ExitCode::from(code.get()),
