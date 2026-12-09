@@ -133,13 +133,12 @@ fn refresh_menu(
 
 fn handle_input(
     mouse: Res<ButtonInput<MouseButton>>,
-    open: Res<MenuOpen>,
+    mut open: ResMut<MenuOpen>,
     buttons: Query<(&Hovered, &Action)>,
     mut sim: ResMut<Sim>,
     mut pending: ResMut<PendingCommands>,
     mut speed: ResMut<GameSpeed>,
     mut ais: Option<ResMut<AiPlayers>>,
-    mut menu_open: ResMut<MenuOpen>,
     mut exit: MessageWriter<AppExit>,
 ) {
     if !open.0 || !mouse.just_pressed(MouseButton::Left) {
@@ -152,7 +151,7 @@ fn handle_input(
 
     match action {
         Action::Start => {
-            menu_open.0 = false;
+            open.0 = false;
             speed.paused = false;
         }
         Action::PreviousSeed => {
