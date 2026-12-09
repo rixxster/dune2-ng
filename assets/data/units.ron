@@ -42,5 +42,14 @@
             harvester: (capacity: 700, gather_rate: 50, unload_rate: 200),
             build: (at: "factory", cost: 1000, time: "16"),
         ),
+        (
+            name: "rifleman",
+            speed: "2.0",
+            health: 90,
+            armour: "light",
+            weapon: "rifle",
+            sight: 6,
+            build: (at: "barracks", cost: 100, time: "3"),
+        ),
     ],
 )

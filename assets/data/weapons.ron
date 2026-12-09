@@ -44,5 +44,14 @@
             projectile_speed: "16",
             versus: {"light": 100, "heavy": 75, "structure": 50},
         ),
+        (
+            // Infantry rifle: effective against light targets, less effective against armour.
+            name: "rifle",
+            damage: 12,
+            range: "4",
+            reload: "0.8",
+            projectile_speed: "18",
+            versus: {"light": 100, "heavy": 60, "structure": 15},
+        ),
     ],
 )

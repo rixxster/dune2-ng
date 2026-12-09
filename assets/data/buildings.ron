@@ -85,5 +85,14 @@
             sight: 1,
             build: (at: "construction_yard", cost: 25),
         ),
+        (
+            name: "barracks",
+            size: (2, 2),
+            power: -10,
+            health: 700,
+            armour: "structure",
+            sight: 4,
+            build: (at: "construction_yard", cost: 500, time: "10"),
+        ),
     ],
 )

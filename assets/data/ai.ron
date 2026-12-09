@@ -16,7 +16,7 @@
 //   rally_distance:  how far from its base toward the map centre its units gather (tiles).
 (
     think_interval: "0.5",
-    build_order: ["power_plant", "factory", "refinery", "gun_turret", "refinery", "power_plant", "gun_turret"],
+    build_order: ["power_plant", "factory", "barracks", "refinery", "gun_turret", "refinery", "power_plant", "gun_turret"],
     harvesters_per_refinery: 2,
     first_wave: 6,
     wave_growth: 2,
