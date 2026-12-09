@@ -1,5 +1,5 @@
-//! Main menu and pause menu. The map seed can be stepped or randomized, and each seed
-//! deterministically rebuilds the map and its starting scenario.
+//! Main menu and pause menu. The map seed can be stepped or randomized, and every seed
+//! deterministically rebuilds the map and starting scenario.
 
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
@@ -25,7 +25,6 @@ impl Plugin for MainMenuPlugin {
     }
 }
 
-/// Shared menu visibility and whether the player has entered a skirmish yet.
 #[derive(Resource, Default, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MenuState {
     pub open: bool,
@@ -138,7 +137,7 @@ fn spawn_menu(mut commands: Commands) {
                 button(Action::Quit, "QUIT GAME"),
             ],
         )],
-    ));
+   ));
 }
 
 fn toggle_pause_menu(

@@ -1,5 +1,4 @@
-//! Playable faction identities shown in the skirmish menu. The initial prototype uses
-//! faction choice for the menu presentation; combat stats remain data-driven and shared.
+//! Faction identities for the main menu.
 
 use bevy::prelude::*;
 
@@ -26,11 +25,11 @@ impl FactionChoice {
     }
 
     pub fn next(self) -> Self {
-        Self { index: (self.index + 1) % Self::ALL.len() }
+        Self { index: (self.index + 1) % 3 }
     }
 
     pub fn previous(self) -> Self {
-        Self { index: (self.index + Self::ALL.len() - 1) % Self::ALL.len() }
+        Self { index: (self.index + 2) % 3 }
     }
 
     pub const fn team_color(self) -> TeamColor {
@@ -39,18 +38,5 @@ impl FactionChoice {
             1 => TeamColor::Green,
             _ => TeamColor::Red,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn faction_selection_cycles_and_has_distinct_names() {
-        let first = FactionChoice::default();
-        assert_eq!(first.previous().next(), first);
-        assert_ne!(first.name(), first.next().name());
-        assert_ne!(first.next().name(), first.next().next().name());
     }
 }

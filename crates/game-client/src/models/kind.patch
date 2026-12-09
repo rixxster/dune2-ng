@@ -1,0 +1,19 @@
+//! Which model to show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ModelKind {
+    Tank,
+    Harvester,
+    Rifleman,
+}
+
+impl ModelKind {
+    pub const ALL: [ModelKind; 3] = [ModelKind::Tank, ModelKind::Harvester, ModelKind::Rifleman];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            ModelKind::Tank => "tank",
+            ModelKind::Harvester => "harvester",
+            ModelKind::Rifleman => "rifleman",
+        }
+    }
+}
