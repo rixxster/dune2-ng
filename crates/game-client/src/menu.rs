@@ -159,7 +159,10 @@ fn refresh_menu(
     mut root: Single<&mut Node, With<MenuRoot>>,
     mut seed_label: Single<&mut Text, (With<SeedLabel>, Without<FactionLabel>)>,
     mut faction_label: Single<&mut Text, (With<FactionLabel>, Without<SeedLabel>)>,
-    mut buttons: Query<(&Hovered, &mut BackgroundColor, &mut Node, &Action)>,
+    mut buttons: Query<
+        (&Hovered, &mut BackgroundColor, &mut Node, &Action),
+        Without<MenuRoot>,
+    >,
 ) {
     let display = if state.open { Display::Flex } else { Display::None };
     if root.display != display {
